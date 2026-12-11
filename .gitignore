@@ -1,0 +1,6 @@
+.build/
+*.xcodeproj/
+Config/Watch-Info.plist
+artifacts/
+__pycache__/
+.DS_Store
