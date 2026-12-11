@@ -1,0 +1,47 @@
+# Copy of .github/workflows/ipa.yml from the source repository.
+# The GitHub App integration used for this mirror cannot write into .github/workflows/,
+# so the workflow is kept here for reference. To activate it, move it to
+# .github/workflows/ipa.yml in a commit made with a user token or CLI.
+name: iPhone and Apple Watch IPA
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: Smoke verifies install, Release is the reading app, Research adds HealthKit
+        type: choice
+        default: Smoke
+        options: [Smoke, Release, Research]
+permissions:
+  contents: read
+concurrency:
+  group: device-ipa
+  cancel-in-progress: false
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 14
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm SDKs and tools
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk watchos --show-sdk-version
+          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodegen --version
+      - name: Verify the shared timer and data model
+        run: |
+          swiftc Shared/Session.swift Tests/SessionChecks.swift -o "$RUNNER_TEMP/SessionChecks"
+          "$RUNNER_TEMP/SessionChecks"
+      - name: Build and verify IPA
+        env:
+          VARIANT: ${{ inputs.variant }}
+        run: bash scripts/build-ipa.sh "$VARIANT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BackToReading-${{ inputs.variant }}
+          path: artifacts/BackToReading-${{ inputs.variant }}.*
+          if-no-files-found: error
+          retention-days: 7
