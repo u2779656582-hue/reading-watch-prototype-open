@@ -1,0 +1,23 @@
+workflows:
+  paired-smoke-ipa:
+    name: iPhone and Apple Watch install smoke test
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    environment:
+      xcode: '16.4'
+    scripts:
+      - name: Confirm SDKs and tools
+        script: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk watchos --show-sdk-version
+          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+      - name: Run shared model checks
+        script: |
+          swiftc Shared/Session.swift Tests/SessionChecks.swift -o /tmp/back-to-reading-checks
+          /tmp/back-to-reading-checks
+      - name: Build and verify IPA
+        script: bash scripts/build-ipa.sh Smoke
+    artifacts:
+      - artifacts/BackToReading-Smoke.ipa
+      - artifacts/BackToReading-Smoke.sha256
