@@ -1,0 +1,74 @@
+name: BackToReading
+options:
+  minimumXcodeGenVersion: 2.45.0
+  deploymentTarget:
+    iOS: '17.0'
+    watchOS: '10.0'
+configs:
+  Debug: debug
+  Release: release
+  Smoke: release
+  Research: release
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    MARKETING_VERSION: '0.1.0'
+    CURRENT_PROJECT_VERSION: '1'
+    GENERATE_INFOPLIST_FILE: YES
+    ENABLE_DEBUG_DYLIB: NO
+    CODE_SIGN_STYLE: Automatic
+  configs:
+    Smoke:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: '$(inherited) SMOKE_TEST'
+    Research:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: '$(inherited) HEALTH_STUDY'
+targets:
+  BackToReading:
+    type: application
+    platform: iOS
+    sources: [Shared]
+    dependencies:
+      - target: BackToReadingWatch
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.backtoreading.prototype
+        INFOPLIST_KEY_CFBundleDisplayName: 接着读
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: '1'
+        SKIP_INSTALL: NO
+      configs:
+        Research:
+          CODE_SIGN_ENTITLEMENTS: Config/Health.entitlements
+          INFOPLIST_KEY_NSHealthShareUsageDescription: 读取阅读自查前的心率和心率变异性，用于比较提醒时机。
+  BackToReadingWatch:
+    type: application
+    platform: watchOS
+    sources: [Shared]
+    info:
+      path: Config/Watch-Info.plist
+      properties:
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: org.backtoreading.prototype
+        CFBundleDisplayName: 接着读
+        NSMotionUsageDescription: 在你开启研究采集的阅读会话中记录腕部动作摘要。
+        NSHealthShareUsageDescription: 读取阅读自查前的心率和心率变异性，用于比较提醒时机。
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.backtoreading.prototype.watchkitapp
+        TARGETED_DEVICE_FAMILY: '4'
+        SKIP_INSTALL: YES
+      configs:
+        Research:
+          CODE_SIGN_ENTITLEMENTS: Config/Health.entitlements
+schemes:
+  BackToReading:
+    build:
+      targets:
+        BackToReading: all
+    archive:
+      config: Release
+  BackToReadingWatch:
+    build:
+      targets:
+        BackToReadingWatch: all
